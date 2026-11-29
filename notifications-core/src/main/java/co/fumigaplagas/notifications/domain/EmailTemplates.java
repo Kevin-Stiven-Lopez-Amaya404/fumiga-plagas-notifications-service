@@ -1,0 +1,76 @@
+package co.fumigaplagas.notifications.domain;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * Plantillas de los correos (en español, HTML sencillo con version de solo texto). Cada evento conocido produce un correo;
+ * un evento sin plantilla se ignora. Todo dato que viene del evento se escapa antes de ponerlo en el HTML.
+ */
+public final class EmailTemplates {
+    private static final String GREEN = "#006e25";
+
+    private EmailTemplates() {}
+
+    public record Email(List<String> to, String subject, String html, String text) {}
+
+    public static Optional<Email> render(String type, Map<String, Object> d, List<String> recipients) {
+        return switch (type) {
+            case "iam.user.invited" -> Optional.of(button(List.of(s(d, "email")),
+                    "Tu acceso a Fumiga Plagas",
+                    "Hola, " + s(d, "fullName") + ".",
+                    "Fumiga Plagas te dio acceso como " + role(s(d, "role")) + ". Para empezar, crea tu clave con este enlace (vence en "
+                            + s(d, "expiresInHours") + " horas).",
+                    "Crear mi clave", s(d, "link"),
+                    "Si no esperabas este correo, ignóralo."));
+            case "iam.password.reset-requested" -> Optional.of(button(List.of(s(d, "email")),
+                    "Restablece tu clave de Fumiga Plagas",
+                    "Hola, " + s(d, "fullName") + ".",
+                    "Recibimos una solicitud para cambiar tu clave. Usa este enlace (vence en " + s(d, "expiresInMinutes") + " minutos).",
+                    "Cambiar mi clave", s(d, "link"),
+                    "Si no lo pediste tú, ignora este correo: tu clave sigue igual."));
+            case "documents.certificate.expiring" -> recipients.isEmpty() ? Optional.empty() : Optional.of(button(recipients,
+                    "Su certificado " + s(d, "number") + " vence en " + s(d, "daysLeft") + " días",
+                    "Estimado cliente:",
+                    "El certificado de control de plagas " + s(d, "number") + " de la sede " + s(d, "siteName") + " vence el "
+                            + s(d, "validUntil") + ". Para mantenerlo vigente en sus auditorías, programe su próximo servicio.",
+                    "Ver el certificado", s(d, "verificationUrl"),
+                    "Fumiga Plagas · RN-DOC-07"));
+            default -> Optional.empty();
+        };
+    }
+
+    private static Email button(List<String> to, String subject, String hello, String body, String cta, String url, String foot) {
+        String html = """
+                <div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:auto;color:#141d23">
+                  <div style="background:%s;color:#fff;padding:16px 20px;font-weight:bold;font-size:18px">Fumiga Plagas</div>
+                  <div style="padding:20px;border:1px solid #dfe8df;border-top:0">
+                    <p>%s</p><p>%s</p>
+                    <p style="margin:24px 0"><a href="%s" style="background:%s;color:#fff;padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:bold">%s</a></p>
+                    <p style="font-size:12px;color:#3e4a3c">Si el botón no funciona, copie este enlace:<br>%s</p>
+                    <p style="font-size:12px;color:#3e4a3c">%s</p>
+                  </div>
+                </div>""".formatted(GREEN, esc(hello), esc(body), esc(url), GREEN, esc(cta), esc(url), esc(foot));
+        String text = hello + "\n\n" + body + "\n\n" + cta + ": " + url + "\n\n" + foot;
+        return new Email(to, subject, html, text);
+    }
+
+    private static String role(String role) {
+        return switch (role) {
+            case "ADMIN" -> "administrador (portal web)";
+            case "TECHNICIAN" -> "técnico (app móvil)";
+            case "CUSTOMER" -> "cliente (app móvil)";
+            default -> "usuario";
+        };
+    }
+
+    private static String s(Map<String, Object> d, String key) {
+        Object v = d.get(key);
+        return v == null ? "" : String.valueOf(v);
+    }
+
+    static String esc(String v) {
+        return v.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;");
+    }
+}

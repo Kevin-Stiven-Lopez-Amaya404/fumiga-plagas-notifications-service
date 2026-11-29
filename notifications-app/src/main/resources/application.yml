@@ -1,0 +1,55 @@
+spring:
+  application:
+    name: notifications-service
+  datasource:
+    url: ${FUMIGA_DB_URL:jdbc:postgresql://localhost:5432/fumiga}
+    username: ${FUMIGA_DB_USER:fumiga}
+    password: ${FUMIGA_DB_PASSWORD}
+  rabbitmq:
+    host: ${FUMIGA_RABBIT_HOST:localhost}
+    port: ${FUMIGA_RABBIT_PORT:5672}
+    username: ${FUMIGA_RABBIT_USER:fumiga}
+    password: ${FUMIGA_RABBIT_PASSWORD}
+    listener:
+      simple:
+        default-requeue-rejected: false   # agotados los reintentos, el mensaje va a notifications.events.dlq
+        retry:
+          enabled: true
+          max-attempts: 5
+          initial-interval: 5s
+          multiplier: 3
+  # SMTP: Mailpit en desarrollo (localhost:1025, sin TLS); Gmail en produccion (smtp.gmail.com:587 + STARTTLS + contrasena de aplicacion)
+  mail:
+    host: ${FUMIGA_SMTP_HOST:localhost}
+    port: ${FUMIGA_SMTP_PORT:1025}
+    username: ${FUMIGA_SMTP_USER:}
+    password: ${FUMIGA_SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${FUMIGA_SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${FUMIGA_SMTP_STARTTLS:false}
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 10000
+  jackson:
+    time-zone: America/Bogota
+
+server:
+  port: ${FUMIGA_NOTIFICATIONS_PORT:8096}
+
+fumiga:
+  jwt:
+    secret: ${FUMIGA_JWT_SECRET}
+  cors:
+    allowed-origins: ${FUMIGA_CORS_ALLOWED_ORIGINS:}
+  mail:
+    from: ${FUMIGA_MAIL_FROM:Fumiga Plagas <fumiplagasinstitucionalesnva@gmail.com>}
+  customers:
+    url: ${FUMIGA_CUSTOMERS_URL:http://localhost:8092}
+
+management:
+  health:
+    mail:
+      enabled: false   # que un SMTP caido no marque el servicio como caido: los correos esperan en la cola
+  endpoints:
+    web:
+      exposure:
+        include: health
