@@ -41,7 +41,7 @@ fumiga:
   cors:
     allowed-origins: ${FUMIGA_CORS_ALLOWED_ORIGINS:}
   mail:
-    from: ${FUMIGA_MAIL_FROM:Fumiga Plagas <fumiplagasinstitucionalesnva@gmail.com>}
+    from: ${FUMIGA_MAIL_FROM:Fumiplagas Institucionales <fumiplagasinstitucionalesnva@gmail.com>}
   customers:
     url: ${FUMIGA_CUSTOMERS_URL:http://localhost:8092}
 
