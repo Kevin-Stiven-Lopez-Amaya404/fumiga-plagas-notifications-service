@@ -37,6 +37,12 @@ public final class EmailTemplates {
                             + s(d, "validUntil") + ". Para mantenerlo vigente en sus auditorías, programe su próximo servicio.",
                     "Ver el certificado", s(d, "verificationUrl"),
                     "Fumiplagas Institucionales · RN-DOC-07"));
+            case "operations.order.en-route" -> recipients.isEmpty() ? Optional.empty() : Optional.of(note(recipients,
+                    "El técnico va en camino a " + s(d, "siteName"),
+                    "Estimado cliente:",
+                    "Nuestro técnico salió hacia la sede " + s(d, "siteName") + " para el servicio " + s(d, "code") + " ("
+                            + s(d, "serviceType") + "). Puede ver por dónde va en la app de Fumiplagas, en Servicios › Seguimiento en vivo.",
+                    "Por su privacidad y la del técnico, la ubicación solo se comparte durante la visita."));
             default -> Optional.empty();
         };
     }
@@ -54,6 +60,19 @@ public final class EmailTemplates {
                 </div>""".formatted(BRAND, esc(hello), esc(body), esc(url), BRAND, esc(cta), esc(url), esc(foot));
         String text = hello + "\n\n" + body + "\n\n" + cta + ": " + url + "\n\n" + foot;
         return new Email(to, subject, html, text);
+    }
+
+    /** Aviso sin boton (no hay enlace que abrir: el seguimiento se ve en la app). */
+    private static Email note(List<String> to, String subject, String hello, String body, String foot) {
+        String html = """
+                <div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:auto;color:#141d23">
+                  <div style="background:%s;color:#fff;padding:16px 20px;font-weight:bold;font-size:18px">Fumiplagas Institucionales</div>
+                  <div style="padding:20px;border:1px solid #c4d1dc;border-top:0">
+                    <p>%s</p><p>%s</p>
+                    <p style="font-size:12px;color:#3d4a5c">%s</p>
+                  </div>
+                </div>""".formatted(BRAND, esc(hello), esc(body), esc(foot));
+        return new Email(to, subject, html, hello + "\n\n" + body + "\n\n" + foot);
     }
 
     private static String role(String role) {
