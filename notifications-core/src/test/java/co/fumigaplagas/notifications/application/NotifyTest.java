@@ -50,6 +50,15 @@ class NotifyTest {
     }
 
     @Test
+    void elTecnicoEnCaminoSeAvisaALosContactosDelCliente() {
+        notify.handle(UUID.randomUUID(), "operations.order.en-route", Map.of("customerId", UUID.randomUUID().toString(),
+                "code", "OS-2026-128", "siteName", "Planta Neiva", "serviceType", "Control de roedores"));
+        assertEquals(List.of("compras@ee.co", "carlos@ee.co"), sent.get(0).to());
+        assertEquals("El técnico va en camino a Planta Neiva", sent.get(0).subject());
+        assertTrue(sent.get(0).text().contains("Seguimiento en vivo"));
+    }
+
+    @Test
     void unEventoSinPlantillaSeIgnoraYUnaFallaQuedaEnLaBitacora() {
         notify.handle(UUID.randomUUID(), "operations.order.started", Map.of());
         assertTrue(sent.isEmpty());

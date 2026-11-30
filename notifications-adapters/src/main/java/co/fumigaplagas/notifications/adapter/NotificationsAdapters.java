@@ -37,7 +37,8 @@ public class NotificationsAdapters {
     public static final String QUEUE = "notifications.events";
     public static final String DLQ = QUEUE + ".dlq";
     /** Eventos que producen correo. Agregar aqui y en EmailTemplates. */
-    static final List<String> EVENTS = List.of("iam.user.invited", "iam.password.reset-requested", "documents.certificate.expiring");
+    static final List<String> EVENTS = List.of("iam.user.invited", "iam.password.reset-requested", "documents.certificate.expiring",
+            "operations.order.en-route");
     private static final Logger log = LoggerFactory.getLogger(NotificationsAdapters.class);
 
     @Bean
