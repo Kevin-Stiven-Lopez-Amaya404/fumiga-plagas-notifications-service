@@ -22,21 +22,28 @@ public class Notify {
     /** Correos de los contactos del cliente (para eventos que solo traen customerId). */
     public interface CustomerContacts { List<String> emailsOf(UUID customerId); }
 
+    /** HU-CLI-007: si la empresa cliente apago ese aviso, no se le envia. */
+    public interface CustomerPreferences { boolean allows(UUID customerId, String eventType); }
+
     private final Mailer mailer;
     private final ProcessedEvents processed;
     private final EmailLog log;
     private final CustomerContacts contacts;
+    private final CustomerPreferences preferences;
 
-    public Notify(Mailer mailer, ProcessedEvents processed, EmailLog log, CustomerContacts contacts) {
+    public Notify(Mailer mailer, ProcessedEvents processed, EmailLog log, CustomerContacts contacts, CustomerPreferences preferences) {
         this.mailer = mailer;
         this.processed = processed;
         this.log = log;
         this.contacts = contacts;
+        this.preferences = preferences;
     }
 
     public void handle(UUID eventId, String type, Map<String, Object> data) {
         if (!processed.markProcessed(eventId)) return;
-        List<String> recipients = data.get("customerId") instanceof String c ? contacts.emailsOf(UUID.fromString(c)) : List.of();
+        UUID customer = data.get("customerId") instanceof String c ? UUID.fromString(c) : null;
+        if (customer != null && !preferences.allows(customer, type)) return;
+        List<String> recipients = customer != null ? contacts.emailsOf(customer) : List.of();
         Optional<Email> email = EmailTemplates.render(type, data, recipients);
         if (email.isEmpty()) return;
         Email e = email.get();

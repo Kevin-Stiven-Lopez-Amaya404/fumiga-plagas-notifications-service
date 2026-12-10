@@ -19,8 +19,10 @@ class NotifyTest {
     final List<String> log = new ArrayList<>();
     final Set<UUID> seen = new HashSet<>();
     boolean smtpDown = false;
+    final Set<String> off = new HashSet<>();
     final Notify notify = new Notify(e -> { if (smtpDown) throw new IllegalStateException("SMTP caido"); sent.add(e); }, seen::add,
-            (id, type, to, subject, status, error) -> log.add(status + ":" + to), c -> List.of("compras@ee.co", "carlos@ee.co"));
+            (id, type, to, subject, status, error) -> log.add(status + ":" + to), c -> List.of("compras@ee.co", "carlos@ee.co"),
+            (c, type) -> !off.contains(type));
 
     @Test
     void laInvitacionLlegaUnaSolaVezConSuEnlace() {
@@ -47,6 +49,21 @@ class NotifyTest {
                 "verificationUrl", "https://app.fp.co/verificar/X"));
         assertEquals(List.of("compras@ee.co", "carlos@ee.co"), sent.get(0).to());
         assertEquals("Su certificado CERT-2026-0007 vence en 30 días", sent.get(0).subject());
+    }
+
+    @Test
+    void siElClienteApagoElAvisoNoSeEnvia() {
+        off.add("operations.order.en-route");
+        UUID event = UUID.randomUUID();
+        notify.handle(event, "operations.order.en-route", Map.of("customerId", UUID.randomUUID().toString(),
+                "code", "OS-2026-128", "siteName", "Planta Neiva", "serviceType", "Control de roedores"));
+        assertTrue(sent.isEmpty());
+        assertTrue(seen.contains(event)); // queda atendido: no se reintenta
+        // los demas avisos siguen llegando
+        notify.handle(UUID.randomUUID(), "documents.certificate.expiring", Map.of("customerId", UUID.randomUUID().toString(),
+                "number", "CERT-2026-0007", "daysLeft", 30, "siteName", "Sede Norte", "validUntil", "2027-05-28",
+                "verificationUrl", "https://app.fp.co/verificar/X"));
+        assertEquals(1, sent.size());
     }
 
     @Test

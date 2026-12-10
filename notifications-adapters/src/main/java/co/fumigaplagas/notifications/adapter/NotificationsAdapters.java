@@ -42,7 +42,7 @@ public class NotificationsAdapters {
     private static final Logger log = LoggerFactory.getLogger(NotificationsAdapters.class);
 
     @Bean
-    Notify notify(JavaMailSender smtp, JdbcTemplate jdbc, RestClient.Builder http, ObjectMapper json,
+    Notify notify(JavaMailSender smtp, JdbcTemplate jdbc, PreferencesController preferences, RestClient.Builder http, ObjectMapper json,
                   @Value("${fumiga.mail.from}") String from, @Value("${fumiga.jwt.secret}") String secret,
                   @Value("${fumiga.customers.url}") String customersUrl) {
         Notify.Mailer mailer = (Email e) -> {
@@ -78,7 +78,7 @@ public class NotificationsAdapters {
                 return List.of();
             }
         };
-        return new Notify(mailer, processed, emailLog, contacts);
+        return new Notify(mailer, processed, emailLog, contacts, preferences);
     }
 
     /** Una cola para todos los eventos con correo, con su cola de mensajes muertos (reintentos agotados). */
