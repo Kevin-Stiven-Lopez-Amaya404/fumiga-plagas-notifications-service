@@ -43,6 +43,14 @@ public final class EmailTemplates {
                     "Nuestro técnico salió hacia la sede " + s(d, "siteName") + " para el servicio " + s(d, "code") + " ("
                             + s(d, "serviceType") + "). Puede ver por dónde va en la app de Fumiplagas, en Servicios › Seguimiento en vivo.",
                     "Por su privacidad y la del técnico, la ubicación solo se comparte durante la visita."));
+            case "operations.customer.monthly-summary" -> recipients.isEmpty() ? Optional.empty() : Optional.of(note(recipients,
+                    "Resumen de " + month(s(d, "period")) + " · " + s(d, "customerName"),
+                    "Estimado cliente:",
+                    "En " + month(s(d, "period")) + " programamos " + s(d, "servicesScheduled") + " servicio(s) en sus sedes y completamos "
+                            + s(d, "servicesFinalized") + ". En las inspecciones se registraron " + s(d, "insects") + " insectos capturados y "
+                            + s(d, "rodents") + " roedor(es). Se abrieron " + s(d, "alertsOpened") + " alerta(s) y hoy quedan "
+                            + s(d, "alertsOpen") + " abierta(s). El detalle por sede y especie está en la app de Fumiplagas, en Indicadores.",
+                    "Puede dejar de recibir este resumen en la app: Perfil › Avisos por correo."));
             default -> Optional.empty();
         };
     }
@@ -73,6 +81,19 @@ public final class EmailTemplates {
                   </div>
                 </div>""".formatted(BRAND, esc(hello), esc(body), esc(foot));
         return new Email(to, subject, html, hello + "\n\n" + body + "\n\n" + foot);
+    }
+
+    private static final String[] MONTHS = {"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+            "septiembre", "octubre", "noviembre", "diciembre"};
+
+    /** "2026-11" -> "noviembre de 2026". */
+    static String month(String period) {
+        try {
+            java.time.YearMonth m = java.time.YearMonth.parse(period);
+            return MONTHS[m.getMonthValue() - 1] + " de " + m.getYear();
+        } catch (RuntimeException e) {
+            return period;
+        }
     }
 
     private static String role(String role) {

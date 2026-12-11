@@ -22,9 +22,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/notifications/preferences")
 public class PreferencesController implements Notify.CustomerPreferences {
-    public record Preferences(boolean enRouteEmail, boolean certificateExpiringEmail) {}
+    public record Preferences(boolean enRouteEmail, boolean certificateExpiringEmail, boolean monthlySummaryEmail) {}
 
-    private static final Preferences DEFAULT = new Preferences(true, true);
+    private static final Preferences DEFAULT = new Preferences(true, true, true);
     private final JdbcTemplate jdbc;
 
     public PreferencesController(JdbcTemplate jdbc) {
@@ -41,11 +41,12 @@ public class PreferencesController implements Notify.CustomerPreferences {
     public ResponseEntity<?> put(@AuthenticationPrincipal AuthUser me, @RequestBody Preferences p) {
         if (me.customerId() == null) return forbidden();
         jdbc.update("""
-                INSERT INTO notifications.customer_preference (customer_id, en_route_email, certificate_expiring_email, updated_by)
-                VALUES (?, ?, ?, ?)
+                INSERT INTO notifications.customer_preference (customer_id, en_route_email, certificate_expiring_email, monthly_summary_email, updated_by)
+                VALUES (?, ?, ?, ?, ?)
                 ON CONFLICT (customer_id) DO UPDATE SET en_route_email = EXCLUDED.en_route_email,
-                  certificate_expiring_email = EXCLUDED.certificate_expiring_email, updated_by = EXCLUDED.updated_by, updated_at = now()""",
-                me.customerId(), p.enRouteEmail(), p.certificateExpiringEmail(), me.userId());
+                  certificate_expiring_email = EXCLUDED.certificate_expiring_email,
+                  monthly_summary_email = EXCLUDED.monthly_summary_email, updated_by = EXCLUDED.updated_by, updated_at = now()""",
+                me.customerId(), p.enRouteEmail(), p.certificateExpiringEmail(), p.monthlySummaryEmail(), me.userId());
         return ResponseEntity.ok(p);
     }
 
@@ -55,14 +56,15 @@ public class PreferencesController implements Notify.CustomerPreferences {
         return switch (eventType) {
             case "operations.order.en-route" -> p.enRouteEmail();
             case "documents.certificate.expiring" -> p.certificateExpiringEmail();
+            case "operations.customer.monthly-summary" -> p.monthlySummaryEmail();
             default -> true;
         };
     }
 
     private Preferences of(UUID customerId) {
         List<Preferences> rows = jdbc.query(
-                "SELECT en_route_email, certificate_expiring_email FROM notifications.customer_preference WHERE customer_id = ?",
-                (rs, n) -> new Preferences(rs.getBoolean(1), rs.getBoolean(2)), customerId);
+                "SELECT en_route_email, certificate_expiring_email, monthly_summary_email FROM notifications.customer_preference WHERE customer_id = ?",
+                (rs, n) -> new Preferences(rs.getBoolean(1), rs.getBoolean(2), rs.getBoolean(3)), customerId);
         return rows.isEmpty() ? DEFAULT : rows.get(0);
     }
 
