@@ -52,6 +52,17 @@ class NotifyTest {
     }
 
     @Test
+    void elResumenMensualVaALosContactosConElMesEnEspanol() {
+        notify.handle(UUID.randomUUID(), "operations.customer.monthly-summary", Map.of("customerId", UUID.randomUUID().toString(),
+                "customerName", "Empresa Ejemplo S.A.", "period", "2026-11", "servicesScheduled", 2, "servicesFinalized", 2,
+                "insects", 37, "rodents", 1, "alertsOpened", 1, "alertsOpen", 0));
+        assertEquals(List.of("compras@ee.co", "carlos@ee.co"), sent.get(0).to());
+        assertEquals("Resumen de noviembre de 2026 · Empresa Ejemplo S.A.", sent.get(0).subject());
+        assertTrue(sent.get(0).text().contains("37 insectos capturados"));
+        assertTrue(sent.get(0).text().contains("Avisos por correo"));
+    }
+
+    @Test
     void siElClienteApagoElAvisoNoSeEnvia() {
         off.add("operations.order.en-route");
         UUID event = UUID.randomUUID();
