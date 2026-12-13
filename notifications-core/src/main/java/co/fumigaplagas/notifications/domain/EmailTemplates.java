@@ -51,6 +51,13 @@ public final class EmailTemplates {
                             + s(d, "rodents") + " roedor(es). Se abrieron " + s(d, "alertsOpened") + " alerta(s) y hoy quedan "
                             + s(d, "alertsOpen") + " abierta(s). El detalle por sede y especie está en la app de Fumiplagas, en Indicadores.",
                     "Puede dejar de recibir este resumen en la app: Perfil › Avisos por correo."));
+            // Cliente 2026-12-12: encuesta al terminar el servicio (tambien sale por WhatsApp desde la app del tecnico)
+            case "operations.order.finalized" -> recipients.isEmpty() ? Optional.empty() : Optional.of(button(recipients,
+                    "¿Cómo le fue con el servicio " + s(d, "code") + "?",
+                    "Estimado cliente:",
+                    "Terminamos el servicio " + s(d, "code") + ". Su opinión nos ayuda a mejorar: califíquelo de 1 a 5 estrellas, toma menos de un minuto.",
+                    "Calificar el servicio", s(d, "surveyUrl"),
+                    "Puede calificar una sola vez, desde este enlace o desde la app de Fumiplagas."));
             default -> Optional.empty();
         };
     }
