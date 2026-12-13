@@ -87,6 +87,15 @@ class NotifyTest {
     }
 
     @Test
+    void alFinalizarLlegaLaEncuestaConSuEnlace() {
+        notify.handle(UUID.randomUUID(), "operations.order.finalized", Map.of("customerId", UUID.randomUUID().toString(),
+                "orderId", "o1", "code", "OS-2026-128", "surveyUrl", "https://app.fp.co/encuesta/o1.firma"));
+        assertEquals(List.of("compras@ee.co", "carlos@ee.co"), sent.get(0).to());
+        assertEquals("¿Cómo le fue con el servicio OS-2026-128?", sent.get(0).subject());
+        assertTrue(sent.get(0).html().contains("https://app.fp.co/encuesta/o1.firma"));
+    }
+
+    @Test
     void unEventoSinPlantillaSeIgnoraYUnaFallaQuedaEnLaBitacora() {
         notify.handle(UUID.randomUUID(), "operations.order.started", Map.of());
         assertTrue(sent.isEmpty());

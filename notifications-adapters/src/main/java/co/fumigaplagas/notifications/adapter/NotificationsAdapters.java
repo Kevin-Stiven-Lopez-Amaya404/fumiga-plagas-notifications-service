@@ -10,7 +10,9 @@ import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -38,7 +40,7 @@ public class NotificationsAdapters {
     public static final String DLQ = QUEUE + ".dlq";
     /** Eventos que producen correo. Agregar aqui y en EmailTemplates. */
     static final List<String> EVENTS = List.of("iam.user.invited", "iam.password.reset-requested", "documents.certificate.expiring",
-            "operations.order.en-route", "operations.customer.monthly-summary");
+            "operations.order.en-route", "operations.customer.monthly-summary", "operations.order.finalized");
     private static final Logger log = LoggerFactory.getLogger(NotificationsAdapters.class);
 
     @Bean
@@ -92,23 +94,33 @@ public class NotificationsAdapters {
     }
 
     @Bean
-    Listener notificationsListener(Notify notify, ObjectMapper json) {
-        return new Listener(notify, json);
+    Listener notificationsListener(Notify notify, ObjectMapper json, @Value("${fumiga.jwt.secret}") String secret,
+                                   @Value("${fumiga.public-web-url:http://localhost:5173}") String webUrl) {
+        return new Listener(notify, json, secret, webUrl);
     }
 
     public static class Listener {
         private final Notify notify;
         private final ObjectMapper json;
+        private final String secret;
+        private final String webUrl;
 
-        Listener(Notify notify, ObjectMapper json) {
+        Listener(Notify notify, ObjectMapper json, String secret, String webUrl) {
             this.notify = notify;
             this.json = json;
+            this.secret = secret;
+            this.webUrl = webUrl;
         }
 
         @RabbitListener(queues = QUEUE)
         public void on(Message message) throws IOException {
             EventEnvelope e = json.readValue(message.getBody(), EventEnvelope.class);
-            notify.handle(e.id(), e.type(), e.data());
+            Map<String, Object> data = e.data();
+            if ("operations.order.finalized".equals(e.type())) { // la encuesta lleva su enlace firmado
+                data = new HashMap<>(data);
+                data.put("surveyUrl", SurveyLinks.url(webUrl, secret, String.valueOf(data.get("orderId"))));
+            }
+            notify.handle(e.id(), e.type(), data);
             log.info("Evento {} atendido ({})", e.type(), e.id());
         }
     }
